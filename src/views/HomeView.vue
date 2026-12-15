@@ -20,7 +20,7 @@
           </p>
           
           <div class="cta-block">
-            <button class="btn-primary">
+            <button class="btn-primary" @click="scrollToCatalog">
               Выбрать курс <span class="arrow">↓</span>
             </button>
             <p class="caption">В своём темпе · С обратной связью</p>
@@ -28,77 +28,123 @@
         </div>
         
         <!-- Правая часть: Лавандовый блок -->
-        <div class="promo-card">
+        <a class="promo-card" href="#catalog" aria-label="Перейти к каталогу курсов">
           <div class="card-label">Практика важнее правил</div>
           <div class="card-graphic">Aa</div>
           <div class="card-footer">
             <div class="footer-text">Твой почерк.<br>Твои правила.</div>
-            <span class="footer-arrow">↗</span>
+            <span class="footer-arrow" aria-hidden="true">↗</span>
           </div>
-        </div>
+        </a>
 
       </div>
     </section>
 
     <!-- === КАТАЛОГ КУРСОВ === -->
-    <section class="catalog-section">
+    <section id="catalog" class="catalog-section">
       <div class="catalog-inner">
         
         <div class="section-header">
           <p class="subtitle">01 / Выберите направление</p>
           <!-- ИСПРАВЛЕНИЕ: Запрет переноса для заголовка секции -->
           <h2 class="section-title no-wrap-title">От интереса — к практике</h2>
-          <p class="section-desc">Один курс уже открыт. Два новых направления — совсем скоро.</p>
+          <p class="section-desc">{{ catalogDescription }}</p>
         </div>
 
-        <div class="cards-grid">
-          
-          <!-- Карточка 1 -->
-          <article class="course-card active">
-            <div class="card-visual bg-sage">
+        <div v-if="loading" class="catalog-state">Загружаем каталог курсов…</div>
+
+        <div v-else-if="error" class="catalog-state catalog-error">
+          <p>{{ error }}</p>
+          <button type="button" class="btn-secondary state-button" @click="loadCourses">Попробовать снова</button>
+        </div>
+
+        <div v-else-if="courses.length === 0" class="catalog-state">
+          <p>Курсы ещё не опубликованы. Загляните чуть позже — преподаватели уже готовят материалы.</p>
+        </div>
+
+        <div v-else class="cards-grid">
+          <article
+            v-for="(course, index) in courses"
+            :key="course.id"
+            class="course-card active"
+          >
+            <div class="card-visual" :class="visualClass(index)">
               <span class="badge">Открыт набор</span>
-              <div class="graphic">Aa</div>
+              <div class="graphic">{{ graphicLabel(index) }}</div>
+              <span v-if="course.price > 0" class="price-tag">{{ formatPrice(course.price) }}</span>
+              <span v-else class="price-tag">Бесплатно</span>
             </div>
             <div class="card-content">
-              <h3>Типографика с нуля</h3>
-              <p>Шрифт, ритм и визуальная иерархия</p>
-              <span class="meta">6 модулей · 24 урока · Для начинающих</span>
-              <button class="btn-secondary">О курсе ↗</button>
+              <h3>{{ course.title }}</h3>
+              <p>{{ course.description }}</p>
+              <span class="meta">{{ metaLine(course) }}</span>
+              <router-link :to="`/course/${course.id}`" class="btn-secondary">О курсе ↗</router-link>
             </div>
           </article>
-
-          <!-- Карточка 2 -->
-          <article class="course-card soon">
-            <div class="card-visual bg-accent">
-              <span class="badge-light">Скоро</span>
-              <div class="graphic">01 / 02</div>
-            </div>
-            <div class="card-content">
-              <h3>Композиция и цвет</h3>
-              <p>Соберите свой визуальный язык</p>
-              <span class="meta-line">Старт нового потока – скоро</span>
-            </div>
-          </article>
-
-          <!-- Карточка 3 -->
-          <article class="course-card soon">
-            <div class="card-visual bg-lavender">
-              <span class="badge-dark">Скоро</span>
-              <div class="graphic">ИДЕЯ</div>
-            </div>
-            <div class="card-content">
-              <h3>Визуальное мышление</h3>
-              <p>От наблюдения к сильной идее</p>
-              <span class="meta-line">Старт нового потока – скоро</span>
-            </div>
-          </article>
-
         </div>
       </div>
     </section>
 
   </div>
 </template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { api, apiErrorMessage } from '@/api/client'
+
+const courses = ref([])
+const loading = ref(true)
+const error = ref('')
+
+const catalogDescription = computed(() => {
+  if (loading.value) return 'Загружаем опубликованные курсы платформы.'
+  if (courses.value.length === 0) return 'Здесь появятся курсы, которые опубликуют администраторы.'
+  const word = courses.value.length === 1 ? 'курс' : courses.value.length < 5 ? 'курса' : 'курсов'
+  return `Опубликовано ${courses.value.length} ${word}. Выберите направление и начните учиться.`
+})
+
+const loadCourses = async () => {
+  loading.value = true
+  error.value = ''
+  try {
+    const { data } = await api.get('/courses')
+    courses.value = Array.isArray(data.courses) ? data.courses : []
+  } catch (requestError) {
+    error.value = apiErrorMessage(requestError, 'Не удалось загрузить каталог курсов.')
+    courses.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+const visualClass = (index) => ['bg-sage', 'bg-accent', 'bg-lavender'][index % 3]
+
+const graphicLabel = (index) => (index % 3 === 0 ? 'Aa' : String(index + 1).padStart(2, '0') + ' / ' + String(courses.value.length).padStart(2, '0'))
+
+const metaLine = (course) => {
+  const parts = []
+  if (course.modulesCount) parts.push(`${course.modulesCount} ${plural(course.modulesCount, 'модуль', 'модуля', 'модулей')}`)
+  if (course.lessonsCount) parts.push(`${course.lessonsCount} ${plural(course.lessonsCount, 'урок', 'урока', 'уроков')}`)
+  if (course.teacherName) parts.push(course.teacherName)
+  return parts.length ? parts.join(' · ') : 'Программа формируется'
+}
+
+const plural = (number, one, few, many) => {
+  const mod10 = number % 10
+  const mod100 = number % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return few
+  return many
+}
+
+const formatPrice = (price) => `${new Intl.NumberFormat('ru-RU').format(price)} ₽`
+
+const scrollToCatalog = () => {
+  document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+onMounted(loadCourses)
+</script>
 
 <style scoped>
 /* ПОЛНЫЕ СТИЛИ */
@@ -211,6 +257,20 @@
   position: relative;
   overflow: hidden;
   box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.promo-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 28px 52px rgba(0,0,0,0.1);
+}
+
+.promo-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
 }
 
 .card-label {
@@ -248,6 +308,11 @@
 .footer-arrow {
   font-size: clamp(24px, 3vw, 40px);
   color: var(--color-accent);
+  transition: transform 0.25s ease;
+}
+
+.promo-card:hover .footer-arrow {
+  transform: translate(4px, -4px);
 }
 
 /* === CATALOG SECTION === */
@@ -330,6 +395,50 @@
 }
 .bg-accent .graphic { color: white; }
 
+.price-tag {
+  position: absolute;
+  right: 8%;
+  bottom: 8%;
+  padding: 6px 12px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--color-graphite);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.catalog-state {
+  padding: 48px 24px;
+  border: 1px dashed #DAD5C9;
+  border-radius: var(--radius-card);
+  color: var(--color-secondary);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.catalog-state p { margin: 0 0 16px; }
+.catalog-state p:last-child { margin-bottom: 0; }
+
+.catalog-error {
+  border-color: #E5BDB3;
+  color: var(--color-graphite);
+}
+
+.state-button {
+  width: fit-content;
+  min-width: 180px;
+  margin: 0 auto;
+}
+
+.card-content p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .card-content h3 {
   font-family: var(--font-display);
   font-size: clamp(18px, 2vw, 24px);
@@ -352,6 +461,7 @@
 
 .btn-secondary {
   margin-top: auto;
+  display: block;
   background: var(--color-graphite);
   color: white;
   border: none;
@@ -363,6 +473,9 @@
   letter-spacing: 0.1em;
   cursor: pointer;
   width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  text-decoration: none;
   transition: background 0.2s;
 }
 
@@ -397,8 +510,27 @@
   }
   
   /* На мобильных разрешаем перенос заголовка каталога, иначе он уедет за экран */
-  .section-title {
+  .section-title,
+  .title-line.no-wrap {
     white-space: normal;
+  }
+}
+
+@media (max-width: 640px) {
+  .hero-section,
+  .catalog-section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .main-title {
+    font-size: 36px;
+    margin-bottom: 28px;
+    overflow-wrap: break-word;
+  }
+
+  .hero-text .eyebrow {
+    font-size: 12px;
   }
 }
 </style>

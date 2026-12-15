@@ -37,19 +37,27 @@
         <form class="auth-form" @submit.prevent="handleLogin">
           <div class="input-wrapper">
             <label>Электронная почта</label>
-            <input type="email" placeholder="student@example.ru" v-model="email" />
+            <input type="email" placeholder="student@example.ru" v-model="email" required />
           </div>
           
           <div class="input-wrapper">
             <label>Пароль</label>
-            <input type="password" placeholder="••••••••" v-model="password" />
+            <input type="password" placeholder="••••••••" v-model="password" required />
           </div>
+
+          <p v-if="error" class="form-error">{{ error }}</p>
 
           <button type="submit" class="btn-primary">
             Войти и продолжить →
           </button>
 
           <p class="disclaimer">Прототип: данные заполнены для демонстрации сценария.</p>
+
+          <div class="demo-switch">
+            <span>Демо-вход:</span>
+            <button type="button" @click="fillDemo('student')">Студент</button>
+            <button type="button" @click="fillDemo('teacher')">Преподаватель</button>
+          </div>
         </form>
 
         <div class="form-footer">
@@ -64,17 +72,57 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useRouter } from 'vue-router' // Импортируем хук роутера
+import { useRoute, useRouter } from 'vue-router'
+import { authStore } from '@/stores/authStore'
 
 const router = useRouter()
-const email = ref('')
-const password = ref('')
+const route = useRoute()
+const email = ref('student@example.ru')
+const password = ref('demo1234')
+const error = ref('')
 
-// Функция "тестового входа"
-const handleLogin = () => {
-  console.log('Попытка входа:', email.value)
-  // Мгновенный переход на дашборд без проверки БД
-  router.push('/dashboard') 
+const fillDemo = (role) => {
+  if (role === 'teacher') {
+    email.value = 'teacher@example.ru'
+    password.value = 'teacher123'
+  } else {
+    email.value = 'student@example.ru'
+    password.value = 'demo1234'
+  }
+  error.value = ''
+}
+
+// Вход через REST API: сессия и токен сохраняются в localStorage
+const handleLogin = async () => {
+  if (!email.value.trim() || !password.value.trim()) {
+    error.value = 'Введите электронную почту и пароль.'
+    return
+  }
+
+  if (!email.value.includes('@')) {
+    error.value = 'Проверьте формат электронной почты.'
+    return
+  }
+
+  error.value = ''
+
+  try {
+    await authStore.login(email.value.trim(), password.value)
+
+    const fallback = authStore.isTeacher ? '/teacher' : '/dashboard'
+    let redirect = typeof route.query.redirect === 'string' ? route.query.redirect : fallback
+
+    if (authStore.isTeacher && !redirect.startsWith('/teacher')) {
+      redirect = '/teacher'
+    }
+    if (!authStore.isTeacher && redirect.startsWith('/teacher')) {
+      redirect = '/dashboard'
+    }
+
+    router.push(redirect)
+  } catch (loginError) {
+    error.value = loginError.message
+  }
 }
 </script>
 
@@ -82,9 +130,9 @@ const handleLogin = () => {
 /* ОСНОВНОЙ КОНТЕЙНЕР */
 .login-page {
   display: flex;
-  height: calc(100vh - 80px - 80px); /* Высота экрана минус хедер и паддинги */
+  min-height: calc(100vh - 78px - 58px); /* Высота экрана минус хедер и футер */
   width: 100%;
-  overflow: hidden;
+  overflow: visible;
   background-color: var(--color-paper);
   padding: 40px;
   box-sizing: border-box;
@@ -255,10 +303,43 @@ const handleLogin = () => {
   background-color: var(--color-accent-hover);
 }
 
+.form-error {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-error, #C93B2B);
+  margin: -4px 0 0;
+}
+
 .disclaimer {
   font-size: 12px;
   color: #A0A0A0;
   margin: 4px 0 0 0;
+}
+
+.demo-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: #8A8B84;
+}
+
+.demo-switch button {
+  min-height: 25px;
+  padding: 0 10px;
+  border: 1px solid #DEDAD0;
+  border-radius: 99px;
+  background: transparent;
+  color: #4D4E48;
+  font: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.demo-switch button:hover {
+  background: #F4F1E9;
 }
 
 .form-footer {

@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Локальная БД SQLite и переменные окружения
+server/data
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

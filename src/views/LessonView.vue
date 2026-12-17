@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
 <style scoped>
 /* СТИЛИ УРОКА ПО РЕФЕРЕНСУ */
 .lesson-page {
-  min-height: calc(100vh - 80px);
+  min-height: calc(var(--app-vh) - 80px);
   background: var(--color-paper);
   padding: 40px 5vw;
   position: relative;

@@ -18,6 +18,36 @@
   --radius-card: 16px;
 }
 
+/*
+ * Масштаб интерфейса под экран.
+ * Макет собран под ширину ~1440 CSS-пикселей: на ноутбуке он выглядит так, как задумано.
+ * На больших мониторах (1920, 2560 и т.д.) весь интерфейс пропорционально увеличивается,
+ * поэтому размеры окон, текста и отступов остаются такими же, как на ноутбуке.
+ * `position: fixed` при этом масштабируется вместе со всем интерфейсом.
+ * Единицы вьюпорта `zoom` тоже умножает, поэтому для высоты экрана используем `--app-vh`.
+ */
+html {
+  --ui-scale: 1;
+  /*
+   * `zoom` на body умножает и единицы вьюпорта: 100vh превращается в 100vh × масштаб,
+   * из-за чего блоки «во весь экран» становились выше монитора и сверху появлялась
+   * огромная пустая полоса. Делим высоту экрана на масштаб, чтобы блоки ровно
+   * помещались в окно на любом разрешении.
+   */
+  --app-vh: calc(100vh / var(--ui-scale));
+}
+
+@media (min-width: 1500px) { html { --ui-scale: 1.06; } }
+@media (min-width: 1600px) { html { --ui-scale: 1.12; } }
+@media (min-width: 1720px) { html { --ui-scale: 1.18; } }
+@media (min-width: 1840px) { html { --ui-scale: 1.26; } }
+@media (min-width: 1920px) { html { --ui-scale: 1.33; } }
+@media (min-width: 2100px) { html { --ui-scale: 1.42; } }
+@media (min-width: 2300px) { html { --ui-scale: 1.5; } }
+@media (min-width: 2560px) { html { --ui-scale: 1.68; } }
+@media (min-width: 3000px) { html { --ui-scale: 1.9; } }
+@media (min-width: 3600px) { html { --ui-scale: 2.1; } }
+
 body {
   font-family: var(--font-body);
   background-color: var(--color-paper);
@@ -25,6 +55,7 @@ body {
   margin: 0;
   padding: 0;
   -webkit-font-smoothing: antialiased;
+  zoom: var(--ui-scale);
 }
 
 h1, h2, h3, .font-display {

@@ -143,7 +143,17 @@ const scrollToCatalog = () => {
   document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-onMounted(loadCourses)
+onMounted(async () => {
+  await loadCourses()
+
+  // Прямая ссылка /#catalog должна открывать каталог, даже если курсы загрузились
+  // уже после того, как браузер обработал хэш в адресе.
+  if (window.location.hash === '#catalog') {
+    requestAnimationFrame(() => {
+      document.getElementById('catalog')?.scrollIntoView({ block: 'start' })
+    })
+  }
+})
 </script>
 
 <style scoped>
@@ -151,7 +161,7 @@ onMounted(loadCourses)
 
 .home-page {
   width: 100%;
-  min-height: 100vh;
+  min-height: var(--app-vh);
   background-color: var(--color-paper);
   overflow-x: hidden;
 }
@@ -160,7 +170,7 @@ onMounted(loadCourses)
 .hero-section {
   display: flex;
   align-items: center;
-  min-height: calc(100vh - 80px);
+  min-height: calc(var(--app-vh) - 80px);
   padding: 60px 5vw; 
 }
 
@@ -317,7 +327,7 @@ onMounted(loadCourses)
 
 /* === CATALOG SECTION === */
 .catalog-section {
-  padding: 100px 5vw;
+  padding: clamp(56px, 5vw, 80px) 5vw;
   border-top: 1px solid #E5E2DA;
   width: 100%;
 }
@@ -344,8 +354,11 @@ onMounted(loadCourses)
 
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr); 
-  gap: 3vw;
+  /* Карточки сами подстраиваются под ширину экрана и количество курсов,
+     поэтому новый курс не оставляет «дыру» в сетке и не съезжает. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: clamp(24px, 2.6vw, 44px);
+  align-items: stretch;
   width: 100%;
 }
 
@@ -353,6 +366,7 @@ onMounted(loadCourses)
   display: flex;
   flex-direction: column;
   width: 100%;
+  height: 100%;
 }
 
 .card-visual {
@@ -437,6 +451,14 @@ onMounted(loadCourses)
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Текстовый блок тянется на всю высоту карточки — кнопки «О курсе»
+   у курсов с разным описанием стоят на одной линии. */
+.card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
 }
 
 .card-content h3 {

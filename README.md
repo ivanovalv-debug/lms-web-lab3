@@ -64,6 +64,7 @@ npm run db:seed
 | `npm run dev:web` | только фронтенд |
 | `npm run dev:server` | только API с перезапуском |
 | `npm run db:seed` | создать схему и демо-данные |
+| `npm run db:courses` | добавить новые демо-курсы в существующую базу |
 | `npm run build` | production-сборка |
 | `npm run preview` | предпросмотр собранного сайта |
 | `npm start` | API + отдача `dist` |

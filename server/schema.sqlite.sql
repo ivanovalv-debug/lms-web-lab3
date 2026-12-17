@@ -117,7 +117,9 @@ CREATE TABLE IF NOT EXISTS test_item (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   fk_test INTEGER NOT NULL REFERENCES test(id) ON DELETE CASCADE,
   title TEXT NOT NULL,
-  content TEXT NOT NULL
+  content TEXT NOT NULL,
+  -- Пояснение к ответу, которое преподаватель пишет в конструкторе теста.
+  explanation TEXT
 );
 
 CREATE TABLE IF NOT EXISTS test_choice (

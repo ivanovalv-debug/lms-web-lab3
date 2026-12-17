@@ -69,13 +69,14 @@
           </div>
 
           <div class="breakdown-section">
-            <h3 class="breakdown-title">Разбор вопроса</h3>
+            <h3 class="breakdown-title">{{ questions.length > 1 ? 'Разбор вопросов' : 'Разбор вопроса' }}</h3>
 
-            <div class="breakdown-card">
-              <h4 class="breakdown-answer-title">
-                Верный ответ: {{ correctAnswer.toLowerCase() }}
+            <div v-for="(question, index) in questions" :key="question.id || index" class="breakdown-card">
+              <p class="breakdown-question">{{ question.text }}</p>
+              <h4 v-if="correctAnswerFor(question)" class="breakdown-answer-title">
+                Верный ответ: {{ correctAnswerFor(question).toLowerCase() }}
               </h4>
-              <p class="breakdown-text">{{ currentQuestion.explanation }}</p>
+              <p v-if="question.explanation" class="breakdown-text">{{ question.explanation }}</p>
             </div>
           </div>
 
@@ -141,7 +142,7 @@ const score = ref(0)
 const isFinished = ref(false)
 
 const currentQuestion = computed(() => questions.value[currentQuestionIndex.value])
-const correctAnswer = computed(() => currentQuestion.value?.options.find(option => option.isCorrect)?.text ?? '')
+const correctAnswerFor = (question) => question.options.find(option => option.isCorrect)?.text ?? ''
 const isPassed = computed(() => score.value === maxScore.value && maxScore.value > 0)
 const isLastQuestion = computed(() => currentQuestionIndex.value === questions.value.length - 1)
 
@@ -166,9 +167,11 @@ const loadTest = async () => {
     const apiQuestions = testResponse.data.test?.questions || []
 
     if (apiQuestions.length) {
-      questions.value = apiQuestions.map((question, questionIndex) => ({
+      questions.value = apiQuestions.map((question) => ({
+        id: question.id,
         text: question.text,
-        explanation: fallbackQuestions[questionIndex]?.explanation || '',
+        // Пояснение пишет преподаватель в конструкторе теста; шаблонного текста больше нет.
+        explanation: question.explanation || '',
         options: question.options.map(option => ({
           id: option.id,
           text: option.text,
@@ -522,6 +525,18 @@ onMounted(async () => {
   background: white;
   border-radius: 4px;
   padding: 26px 20px 28px;
+}
+
+.breakdown-card + .breakdown-card {
+  margin-top: 12px;
+}
+
+.breakdown-question {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-secondary);
+  margin: 0 0 10px 0;
 }
 
 .breakdown-answer-title {

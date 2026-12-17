@@ -119,7 +119,7 @@ watch(() => route.fullPath, () => {
 
 <style scoped>
 .teacher-shell {
-  min-height: 100vh;
+  min-height: var(--app-vh);
   background: #F4F2EB;
   color: var(--color-graphite);
 }
@@ -309,7 +309,7 @@ watch(() => route.fullPath, () => {
 
 .teacher-main {
   margin-left: 228px;
-  min-height: 100vh;
+  min-height: var(--app-vh);
   padding: 38px 46px 70px;
   box-sizing: border-box;
 }

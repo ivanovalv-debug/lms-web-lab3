@@ -859,7 +859,7 @@ watch(() => route.params.id, load)
 .file-modal {
   position: relative;
   width: min(760px, 100%);
-  max-height: calc(100vh - 48px);
+  max-height: calc(var(--app-vh) - 48px);
   overflow: auto;
   padding: 22px;
   border-radius: 13px;

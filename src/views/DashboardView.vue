@@ -80,7 +80,7 @@ const activeLessonTitle = computed(() => {
 </script>
 
 <style scoped>
-.dashboard-page { padding: 60px 5vw; max-width: 1400px; margin: 0 auto; min-height: calc(100vh - 80px); }
+.dashboard-page { padding: 60px 5vw; max-width: 1400px; margin: 0 auto; min-height: calc(var(--app-vh) - 80px); }
 .dashboard-header { margin-bottom: 48px; }
 .breadcrumbs { font-size: 11px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--color-secondary); margin-bottom: 16px; font-weight: 600; }
 .greeting { font-family: var(--font-display); font-size: clamp(32px, 4vw, 48px); margin: 0 0 12px 0; letter-spacing: -0.02em; line-height: 1.1; }

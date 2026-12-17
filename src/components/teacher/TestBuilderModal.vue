@@ -40,6 +40,15 @@
                 ></textarea>
               </label>
 
+              <label class="field">
+                <span>Пояснение к ответу</span>
+                <textarea
+                  v-model="question.explanation"
+                  rows="3"
+                  placeholder="Почему правильный вариант верен. Этот текст студент увидит на экране разбора — он должен относиться именно к этому вопросу."
+                ></textarea>
+              </label>
+
               <div class="choices-head">
                 <span>Варианты ответов</span>
                 <span class="choices-hint">Отметьте один правильный</span>
@@ -135,6 +144,7 @@ const totalChoices = computed(() =>
 const cloneQuestions = (items) => items.map(item => ({
   title: item.title || '',
   text: item.text || '',
+  explanation: item.explanation || '',
   choices: (item.choices || []).map(choice => ({
     text: choice.text || '',
     isCorrect: Boolean(choice.isCorrect)
@@ -152,6 +162,7 @@ const addQuestion = () => {
   questions.value.push({
     title: '',
     text: '',
+    explanation: '',
     choices: [
       { text: '', isCorrect: true },
       { text: '', isCorrect: false }
@@ -184,6 +195,7 @@ const validate = () => {
   for (let index = 0; index < questions.value.length; index += 1) {
     const question = questions.value[index]
     if (!question.text.trim()) return `Заполните текст вопроса ${index + 1}.`
+    if (!question.explanation.trim()) return `Добавьте пояснение к ответу в вопросе ${index + 1}.`
     const filled = question.choices.filter(choice => choice.text.trim())
     if (filled.length < 2) return `Добавьте минимум два варианта в вопросе ${index + 1}.`
     if (!question.choices.some(choice => choice.isCorrect && choice.text.trim())) {
@@ -241,7 +253,7 @@ onBeforeUnmount(() => {
 
 .test-modal {
   width: min(720px, 100%);
-  max-height: calc(100vh - 44px);
+  max-height: calc(var(--app-vh) - 44px);
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -338,6 +350,10 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.field + .field {
+  margin-top: 11px;
 }
 
 .field > span,
@@ -583,7 +599,7 @@ onBeforeUnmount(() => {
   .test-modal {
     width: 100%;
     height: 100%;
-    max-height: 100vh;
+    max-height: var(--app-vh);
     border-radius: 0;
   }
 

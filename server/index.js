@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { getPool } from './db.js'
 import { hashPassword, verifyPassword } from './password.js'
 import { createToken, readToken } from './token.js'
-import { ensureLessonMediaColumns, ensureBillingTables } from './migrations.js'
+import { ensureLessonMediaColumns, ensureBillingTables, ensureTestItemExplanation } from './migrations.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PORT = Number(process.env.PORT || 3001)
@@ -471,7 +471,7 @@ app.get('/api/lessons/:id/test', requireAuth, asyncRoute(async (req, res) => {
 
   const test = testResult.rows[0]
   const rows = await pool.query(
-    `SELECT ti.id AS item_id, ti.title, ti.content,
+    `SELECT ti.id AS item_id, ti.title, ti.content, ti.explanation,
             tc.id AS choice_id, tc.content AS choice_content
      FROM test_item ti
      JOIN test_choice tc ON tc.fk_test_item = ti.id
@@ -488,6 +488,7 @@ app.get('/api/lessons/:id/test', requireAuth, asyncRoute(async (req, res) => {
         id: Number(row.item_id),
         title: row.title,
         text: row.content,
+        explanation: row.explanation || '',
         options: []
       }
       items.push(item)
@@ -1514,7 +1515,7 @@ async function loadTeacherTest(lessonId, teacherId) {
   if (!testResult.rowCount) return { lessonId: Number(lessonId), questions: [] }
 
   const rows = await pool.query(
-    `SELECT ti.id AS item_id, ti.title, ti.content,
+    `SELECT ti.id AS item_id, ti.title, ti.content, ti.explanation,
             tc.id AS choice_id, tc.content AS choice_content, tc.true_answer
      FROM test_item ti
      JOIN test_choice tc ON tc.fk_test_item = ti.id
@@ -1531,6 +1532,7 @@ async function loadTeacherTest(lessonId, teacherId) {
         id: Number(row.item_id),
         title: row.title,
         text: row.content,
+        explanation: row.explanation || '',
         choices: []
       }
       questions.push(question)
@@ -1843,6 +1845,7 @@ app.put('/api/teacher/lessons/:id/test', requireAuth, requireTeacher, asyncRoute
   const prepared = []
   for (const question of questions) {
     const text = String(question?.text || '').trim()
+    const explanation = String(question?.explanation || '').trim()
     const choices = Array.isArray(question?.choices) ? question.choices : []
     const preparedChoices = choices
       .map(choice => ({
@@ -1853,6 +1856,10 @@ app.put('/api/teacher/lessons/:id/test', requireAuth, requireTeacher, asyncRoute
 
     if (!text) {
       res.status(400).json({ error: 'У каждого вопроса должен быть текст.' })
+      return
+    }
+    if (!explanation) {
+      res.status(400).json({ error: 'Добавьте пояснение к ответу: студент увидит его в разборе.' })
       return
     }
     if (preparedChoices.length < 2) {
@@ -1867,6 +1874,7 @@ app.put('/api/teacher/lessons/:id/test', requireAuth, requireTeacher, asyncRoute
     prepared.push({
       title: String(question?.title || '').trim() || `Вопрос ${prepared.length + 1}`,
       text,
+      explanation,
       choices: preparedChoices
     })
   }
@@ -1900,8 +1908,8 @@ app.put('/api/teacher/lessons/:id/test', requireAuth, requireTeacher, asyncRoute
 
     for (const question of prepared) {
       const item = await client.query(
-        'INSERT INTO test_item (fk_test, title, content) VALUES ($1, $2, $3) RETURNING id',
-        [testId, question.title, question.text]
+        'INSERT INTO test_item (fk_test, title, content, explanation) VALUES ($1, $2, $3, $4) RETURNING id',
+        [testId, question.title, question.text, question.explanation]
       )
       for (const choice of question.choices) {
         await client.query(
@@ -2941,6 +2949,7 @@ app.use((error, _req, res, _next) => {
 })
 
 await ensureLessonMediaColumns(pool)
+await ensureTestItemExplanation(pool)
 await ensureBillingTables(pool)
 
 app.listen(PORT, () => {

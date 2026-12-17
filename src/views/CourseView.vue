@@ -37,17 +37,9 @@
       <section class="learn-section">
         <h2 class="section-title">Что вы научитесь делать</h2>
         <div class="learn-grid">
-          <div class="learn-item">
-            <span>01 /</span>
-            <p>Выбирать шрифты<br>под задачу и характер проекта</p>
-          </div>
-          <div class="learn-item">
-            <span>02 /</span>
-            <p>Управлять вниманием<br>через иерархию и контраст</p>
-          </div>
-          <div class="learn-item">
-            <span>03 /</span>
-            <p>Собирать макеты<br>с ритмом и ясной структурой</p>
+          <div v-for="(outcome, index) in learningOutcomes" :key="index" class="learn-item">
+            <span>{{ String(index + 1).padStart(2, '0') }} /</span>
+            <p>{{ outcome }}</p>
           </div>
         </div>
       </section>
@@ -125,6 +117,34 @@ const course = ref(null)
 const loading = ref(true)
 const error = ref('')
 const openModules = ref([])
+
+const DEFAULT_OUTCOMES = [
+  'Выбирать шрифты под задачу и характер проекта',
+  'Управлять вниманием через иерархию и контраст',
+  'Собирать макеты с ритмом и ясной структурой'
+]
+
+// Краткие результаты обучения для курсов каталога. Для остальных курсов
+// остаётся вводная программа школы типографики.
+const COURSE_OUTCOMES = {
+  'UI/UX-дизайн и дизайн-системы': [
+    'Исследовать пользователей и находить сценарии',
+    'Проектировать экраны и кликабельные прототипы',
+    'Собирать дизайн-систему и передавать её в разработку'
+  ],
+  'Проектирование БД PostgreSQL': [
+    'Проектировать схему без дублей и ошибок',
+    'Писать запросы с JOIN, CTE и агрегатами',
+    'Ускорять выборки индексами и планами'
+  ],
+  'Python для анализа данных': [
+    'Собирать, чистить и объединять данные',
+    'Считать метрики и сводные таблицы в pandas',
+    'Показывать выводы на понятных графиках'
+  ]
+}
+
+const learningOutcomes = computed(() => COURSE_OUTCOMES[course.value?.title] || DEFAULT_OUTCOMES)
 
 const formatPrice = (price) => `${new Intl.NumberFormat('ru-RU').format(price)} ₽`
 

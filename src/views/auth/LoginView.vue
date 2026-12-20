@@ -130,7 +130,7 @@ const handleLogin = async () => {
 /* ОСНОВНОЙ КОНТЕЙНЕР */
 .login-page {
   display: flex;
-  min-height: calc(100vh - 78px - 58px); /* Высота экрана минус хедер и футер */
+  min-height: calc(var(--app-vh) - 78px - 58px); /* Высота экрана минус хедер и футер */
   width: 100%;
   overflow: visible;
   background-color: var(--color-paper);

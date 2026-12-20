@@ -11,6 +11,7 @@
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:seed": "node server/seed.js",
+    "db:courses": "node server/add-demo-courses.js",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
     "start": "node server/index.js"

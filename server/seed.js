@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { getPool, dbDriver } from './db.js'
 import { hashPassword } from './password.js'
+import { ensureDemoCourses } from './demoCourses.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -151,10 +152,13 @@ async function seed() {
   const testId = test.rows[0].id
 
   const item = await pool.query(
-    `INSERT INTO test_item (fk_test, title, content)
-     VALUES ($1, 'Вопрос 1', 'Что помогает отделить заголовок от основного текста?')
+    `INSERT INTO test_item (fk_test, title, content, explanation)
+     VALUES ($1, 'Вопрос 1', 'Что помогает отделить заголовок от основного текста?', $2)
      RETURNING id`,
-    [testId]
+    [
+      testId,
+      'Контраст создаёт понятные уровни: сначала мы видим заголовок, затем — основной текст.\nЕсли все элементы набраны одинаково, взгляд не понимает, с чего начать.\nПопробуйте сделать заголовок крупнее, а основной текст — спокойнее.'
+    ]
   )
   const itemId = item.rows[0].id
 
@@ -317,6 +321,10 @@ async function seed() {
       ]
     )
   }
+
+  // ---------- Дополнительные курсы каталога ----------
+
+  await ensureDemoCourses(pool, TEACHER_ID)
 
   // ---------- Тарифы и промокоды по умолчанию ----------
 

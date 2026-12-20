@@ -104,7 +104,7 @@ const handleRegister = async () => {
 /* Стили полностью копируем со страницы входа, меняем только классы если нужно */
 .register-page {
   display: flex;
-  min-height: calc(100vh - 78px - 58px);
+  min-height: calc(var(--app-vh) - 78px - 58px);
   width: 100%;
   overflow: visible;
   background-color: var(--color-paper);

@@ -4,6 +4,10 @@ const LESSON_COLUMNS = [
   ['content_text', 'TEXT']
 ]
 
+const TEST_ITEM_COLUMNS = [
+  ['explanation', 'TEXT']
+]
+
 /**
  * Добавляет поля для конструктора уроков в уже существующую базу.
  * Новые базы создаются сразу с этими колонками через schema-файлы.
@@ -22,6 +26,27 @@ export async function ensureLessonMediaColumns(pool) {
   for (const [name, type] of LESSON_COLUMNS) {
     if (existing.has(name)) continue
     await pool.query(`ALTER TABLE lesson ADD COLUMN ${name} ${type}`)
+  }
+}
+
+/**
+ * Пояснение к ответу в тесте: преподаватель заполняет его в конструкторе,
+ * студент видит его на экране разбора. Добавляем колонку в существующую базу.
+ */
+export async function ensureTestItemExplanation(pool) {
+  if (pool.driver === 'postgres') {
+    for (const [name, type] of TEST_ITEM_COLUMNS) {
+      await pool.query(`ALTER TABLE test_item ADD COLUMN IF NOT EXISTS ${name} ${type}`)
+    }
+    return
+  }
+
+  const info = await pool.query('PRAGMA table_info(test_item)')
+  const existing = new Set(info.rows.map(row => row.name))
+
+  for (const [name, type] of TEST_ITEM_COLUMNS) {
+    if (existing.has(name)) continue
+    await pool.query(`ALTER TABLE test_item ADD COLUMN ${name} ${type}`)
   }
 }
 

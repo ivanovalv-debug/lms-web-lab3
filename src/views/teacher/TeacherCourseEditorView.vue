@@ -1152,7 +1152,7 @@ watch(() => route.params.id, load)
 
 .lesson-modal {
   width: min(620px, 100%);
-  max-height: calc(100vh - 44px);
+  max-height: calc(var(--app-vh) - 44px);
   display: flex;
   flex-direction: column;
   border-radius: 14px;
@@ -1389,7 +1389,7 @@ watch(() => route.params.id, load)
   .lesson-modal {
     width: 100%;
     height: 100%;
-    max-height: 100vh;
+    max-height: var(--app-vh);
     border-radius: 0;
   }
 
